@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"strings"
 	"time"
 
 	"github.com/heetch/confita"
@@ -106,7 +107,15 @@ func (b *Backend) LoadStruct(ctx context.Context, cfg *confita.StructConfig) err
 				}
 			}()
 		default:
-			b.flags.Var(&flagValue{f}, f.Key, f.Description)
+			usage := f.Description
+			// The flag package uses a backquoted word in the usage as the argument name.
+			if f.Value.Type() == reflect.TypeFor[[]string]() && !strings.Contains(usage, "`") {
+				if usage != "" {
+					usage += ", "
+				}
+				usage += "comma-separated `strings`"
+			}
+			b.flags.Var(&flagValue{f}, f.Key, usage)
 		}
 	}
 
@@ -134,6 +143,11 @@ func (f *flagValue) String() string {
 		return ""
 	}
 
+	if f.Default.Kind() == reflect.Slice {
+		if values, ok := f.Default.Interface().([]string); ok {
+			return strings.Join(values, ",")
+		}
+	}
 	return f.Key
 }
 
