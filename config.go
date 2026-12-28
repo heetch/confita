@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -124,6 +125,10 @@ func (l *Loader) parseStruct(ref reflect.Value) *StructConfig {
 		// copying field content to a new value
 		clone := reflect.Indirect(reflect.New(f.Value.Type()))
 		clone.Set(f.Value)
+		// An unmarshaler may reuse the slice's backing array before flags are registered.
+		if defaults, ok := clone.Interface().([]string); ok {
+			clone.Set(reflect.ValueOf(slices.Clone(defaults)))
+		}
 		f.Default = clone
 
 		if idx := strings.Index(tag, ","); idx != -1 {
