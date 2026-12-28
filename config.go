@@ -184,11 +184,17 @@ func (l *Loader) resolve(ctx context.Context, s *StructConfig) error {
 		default:
 		}
 
-		if len(foundFields) == len(s.Fields) {
+		u, canUnmarshal := b.(Unmarshaler)
+		if len(s.Fields) == 0 {
+			// Unmarshalers can use their own tags even without config fields.
+			if !canUnmarshal {
+				continue
+			}
+		} else if len(foundFields) == len(s.Fields) {
 			break
 		}
 
-		if u, ok := b.(Unmarshaler); ok {
+		if canUnmarshal {
 			err := u.Unmarshal(ctx, s.S)
 			if err != nil {
 				if err == backend.ErrNotFound {

@@ -263,6 +263,17 @@ func TestLoadFromUnmarshaler(t *testing.T) {
 	require.Zero(t, s.Ignored)
 }
 
+func TestLoadFromUnmarshalerWithoutConfigTags(t *testing.T) {
+	var s struct {
+		Field string `json:"field_name"`
+	}
+	st := unmarshaler(`{"field_name":"value"}`)
+
+	err := confita.NewLoader(store{}, st).Load(context.Background(), &s)
+	require.NoError(t, err)
+	require.Equal(t, "value", s.Field)
+}
+
 func TestLoadFromStructLoader(t *testing.T) {
 	s := struct {
 		Name    string `config:"name"`
